@@ -11,6 +11,9 @@ namespace BranchyStudio
 {
     public sealed class BranchyVariables
     {
+        /// <summary>Two numbers closer than this are equal (shared/scenario-runtime.ts NUMERIC_EPSILON).</summary>
+        public const double Epsilon = 1e-9;
+
         private readonly Dictionary<string, object> _values = new Dictionary<string, object>(StringComparer.Ordinal);
 
         public IReadOnlyDictionary<string, object> Values => _values;
@@ -39,11 +42,12 @@ namespace BranchyStudio
             var current = Get(effect.Variable);
             switch (effect.Operator)
             {
-                case "+=": _values[effect.Variable] = ToNumber(current) + effect.Value; break;
-                case "-=": _values[effect.Variable] = ToNumber(current) - effect.Value; break;
+                // A boolean stays a boolean (true when the result is not 0) — same as the app's runner.
+                case "+=": { var next = ToNumber(current) + effect.Value; _values[effect.Variable] = current is bool ? (object)(Math.Abs(next) > Epsilon) : next; break; }
+                case "-=": { var next = ToNumber(current) - effect.Value; _values[effect.Variable] = current is bool ? (object)(Math.Abs(next) > Epsilon) : next; break; }
                 case "=":
                     // `Flag=1` on a boolean keeps it boolean; otherwise numeric assignment.
-                    if (current is bool) _values[effect.Variable] = Math.Abs(effect.Value) > double.Epsilon;
+                    if (current is bool) _values[effect.Variable] = Math.Abs(effect.Value) > Epsilon;
                     else _values[effect.Variable] = effect.Value;
                     break;
                 default: warn?.Invoke($"Branchy: unknown effect operator \"{effect.Operator}\""); break;
@@ -68,8 +72,9 @@ namespace BranchyStudio
                 var l = ToBool(left); var r = right != null && right.Type == JTokenType.Boolean ? right.Value<bool>() : ToBool(right?.ToString());
                 switch (c.Operator) { case "==": return l == r; case "!=": return l != r; default: return false; }
             }
-            // Numeric compare when both sides are numeric
-            if (TryNumber(left, out var ln) && right != null && (right.Type == JTokenType.Integer || right.Type == JTokenType.Float || TryNumber(right.ToString(), out _)))
+            // Numeric compare when both sides are numeric. A variable that was never
+            // declared or written reads as 0 — `score >= 0` is true, as in the app.
+            if (TryNumber(left ?? 0d, out var ln) && right != null && (right.Type == JTokenType.Integer || right.Type == JTokenType.Float || TryNumber(right.ToString(), out _)))
             {
                 var rn = right.Type == JTokenType.Integer || right.Type == JTokenType.Float ? right.Value<double>() : double.Parse(right.ToString(), CultureInfo.InvariantCulture);
                 switch (c.Operator)
@@ -78,8 +83,8 @@ namespace BranchyStudio
                     case "<=": return ln <= rn;
                     case ">": return ln > rn;
                     case "<": return ln < rn;
-                    case "==": return Math.Abs(ln - rn) < 1e-9;
-                    case "!=": return Math.Abs(ln - rn) >= 1e-9;
+                    case "==": return Math.Abs(ln - rn) < Epsilon;
+                    case "!=": return Math.Abs(ln - rn) >= Epsilon;
                     default: return false;
                 }
             }
@@ -146,7 +151,7 @@ namespace BranchyStudio
                 case null: return false;
                 case bool b: return b;
                 case string s: return s.Equals("true", StringComparison.OrdinalIgnoreCase) || s == "1";
-                default: return Math.Abs(ToNumber(v)) > double.Epsilon;
+                default: return Math.Abs(ToNumber(v)) > Epsilon;
             }
         }
     }

@@ -64,13 +64,16 @@ namespace BranchyStudio
             Enter(node, sheet);
         }
 
-        /// <summary>The lines to display for the current node: its own text, then dependents.</summary>
+        /// <summary>
+        /// The lines to display for the current node: its own text, then dependents.
+        /// A Branch's line is its name, not something a character says — it is not shown.
+        /// </summary>
         public IEnumerable<BranchyLine> CurrentLines
         {
             get
             {
                 if (CurrentNode == null) yield break;
-                var main = CurrentNode.TextFor(Locale);
+                var main = CurrentNode.Type == "Branch" ? null : CurrentNode.TextFor(Locale);
                 if (!string.IsNullOrEmpty(main)) yield return new BranchyLine(CurrentNode.Character ?? string.Empty, main, CurrentNode.Type);
                 if (CurrentNode.Dependents == null) yield break;
                 foreach (var d in CurrentNode.Dependents)

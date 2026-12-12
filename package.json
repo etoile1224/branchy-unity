@@ -1,6 +1,6 @@
 {
   "name": "com.branchystudio.importer",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "displayName": "Branchy Studio Importer",
   "description": "Import Branchy Studio Engine JSON v1 scripts as ScriptableObjects, play them with a lightweight runner, and sync straight from the Branchy Export API.",
   "unity": "2021.3",
