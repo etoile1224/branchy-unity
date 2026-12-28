@@ -56,10 +56,10 @@ namespace BranchyStudio
             Enter(sheet.Nodes[0], sheet);
         }
 
-        /// <summary>Jump to an arbitrary node id (keeps variables).</summary>
+        /// <summary>Jump to a node id (keeps variables). If several sheets have the id, the one in the current sheet.</summary>
         public void GoTo(string nodeId)
         {
-            var node = Document.FindNode(nodeId, out var sheet);
+            var node = Document.FindNode(nodeId, out var sheet, CurrentSheet);
             if (node == null) { Warn?.Invoke($"Branchy: GoTo unknown node \"{nodeId}\""); Finish(); return; }
             Enter(node, sheet);
         }
@@ -142,7 +142,7 @@ namespace BranchyStudio
             if (next == null || next.Count == 0) { Finish(); return; }
             var target = next[0];
             if (target == "END") { Finish(); return; }
-            var node = Document.ResolveNext(target, out var sheet);
+            var node = Document.ResolveNext(target, out var sheet, CurrentSheet);
             if (node == null) { Warn?.Invoke($"Branchy: next target \"{target}\" not found"); Finish(); return; }
             Enter(node, sheet);
         }

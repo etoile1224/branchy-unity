@@ -22,11 +22,24 @@ namespace BranchyStudio
         [JsonProperty("variables")] public List<BranchyVariableDef> Variables = new List<BranchyVariableDef>();
         [JsonProperty("sheets")] public List<BranchySheet> Sheets = new List<BranchySheet>();
 
-        /// <summary>Find a node by id across all sheets. Returns null when absent.</summary>
-        public BranchyNode FindNode(string id, out BranchySheet sheet)
+        /// <summary>
+        /// Find a node by id. Returns null when absent. Two sheets may use the same id:
+        /// with <paramref name="from"/>, that sheet is read first and the others only
+        /// when it does not have the id — what the Branchy app does. Without it, the
+        /// first sheet that has the id.
+        /// </summary>
+        public BranchyNode FindNode(string id, out BranchySheet sheet, BranchySheet from = null)
         {
+            if (from != null)
+            {
+                foreach (var n in from.Nodes)
+                {
+                    if (n.Id == id) { sheet = from; return n; }
+                }
+            }
             foreach (var s in Sheets)
             {
+                if (ReferenceEquals(s, from)) continue;
                 foreach (var n in s.Nodes)
                 {
                     if (n.Id == id) { sheet = s; return n; }
@@ -36,12 +49,15 @@ namespace BranchyStudio
             return null;
         }
 
-        /// <summary>Resolve a `next` entry: node id, sheet name (→ its first node), or null for END/unknown.</summary>
-        public BranchyNode ResolveNext(string target, out BranchySheet sheet)
+        /// <summary>
+        /// Resolve a `next` entry: node id, sheet name (→ its first node), or null for END/unknown.
+        /// <paramref name="from"/> is the sheet the entry is written in (see <see cref="FindNode"/>).
+        /// </summary>
+        public BranchyNode ResolveNext(string target, out BranchySheet sheet, BranchySheet from = null)
         {
             sheet = null;
             if (string.IsNullOrEmpty(target) || target == "END") return null;
-            var node = FindNode(target, out sheet);
+            var node = FindNode(target, out sheet, from);
             if (node != null) return node;
             foreach (var s in Sheets)
             {

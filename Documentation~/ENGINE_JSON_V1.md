@@ -35,6 +35,8 @@
 
 노드 하나 = `nodeId` 가 있는 행 하나. `nodeId` 가 없는 행(이어지는 대사)은 직전 노드의 `dependents` 로 접힌다. 레이아웃 전용 타입(구분선 등)은 제외된다.
 
+**Choice · Condition 행은 그 행을 Next 로 가리키는 노드의 `choices` / `conditions` 가 된다** (2026-12-13, 풀리뷰 3 차 V-2i — 앱이 플레이하는 방식 그대로. 이전에는 바로 위의 일반 행에 붙였다). 선택지나 조건이 다시 선택지 · 조건으로 이어지면 그 행은 노드로도 한 번 더 나온다: `text` · `effects` 없이 `choices` / `conditions` 만 가진 노드이고, 앞선 선택지의 `next` 가 그 노드의 id 다. 어느 행도 가리키지 않는 Choice · Condition 은 문서에 나오지 않는다. 필드와 뜻은 v1 그대로다.
+
 ```jsonc
 {
   "id": "E1_001",
@@ -57,8 +59,8 @@
 ### 실행 의미론 (런타임이 지켜야 할 것)
 
 1. `variables[].initial` 로 상태를 초기화한다.
-2. 노드에 진입하면 `text` 를 표시하고 `effects` 를 순서대로 적용한다 (`+=`, `-=`, `=`). `{ "raw": "..." }` 효과는 파싱 실패분이며 무시하고 경고한다.
-3. `dependents` 를 순서대로 표시한다 (각자 `effects` 적용).
+2. 노드에 진입하면 `text` 를 표시하고(Branch 의 `label` 은 이름이지 대사가 아니다 — 표시하지 않는다) `effects` 를 순서대로 적용한다 (`+=`, `-=`, `=`). `{ "raw": "..." }` 효과는 파싱 실패분이며 무시하고 경고한다.
+3. `dependents` 를 순서대로 표시한다 (각자 `effects` 적용). 앱의 시뮬레이터 · 엔딩 분석 · 몬테카를로도 2026-12-13 부터 같은 규칙이다(`flow-rule.ts dependentRows`).
 4. 다음 노드 결정:
    - `choices` 가 있으면 플레이어 선택 → 해당 `effects` 적용 → `next`.
    - `conditions` 가 있으면 위에서부터 평가. `logic: AND` 는 전부, `OR` 는 하나, `ELSE` 는 앞선 그룹이 전부 거짓일 때 참. 첫 참 그룹의 `next`. `raw` 가 있는 그룹은 파싱 실패분.
@@ -90,9 +92,9 @@ Authorization: Bearer brk_…            # Settings → API tokens 에서 발급
 | 200 + JSON | 성공. `ETag` 는 `exportedAt` 을 뺀 본문의 안정 해시 — CI 는 `If-None-Match` 로 재요청 |
 | 304 | `If-None-Match` 가 현재 ETag 와 일치 |
 | 401 `invalid_token` | 토큰 불량·폐기·만료 (세션도 없을 때 401 `Unauthorized`) |
-| 403 `insufficient_scope` / `Access denied` | scope 없음 / 프로젝트 멤버 아님 |
-| 404 | 프로젝트 없음·휴지통 |
-| 429 | `exportLimiter` (사용자 단위) |
+| 403 `insufficient_scope` / `Access denied` | export:read 없음 / 비회원 또는 접근 검사 시 프로젝트가 없거나 휴지통에 있음 |
+| 404 | 접근 검사를 통과한 뒤 다시 조회할 때 활성 프로젝트가 사라진 경우 |
+| 429 `rate_limit_exceeded` | 사용자당 60초에 3회. `Retry-After` 헤더(초)를 우선하고, 없으면 본문의 `retryAfterSeconds`를 참고한다. |
 
 CI 예시:
 

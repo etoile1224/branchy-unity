@@ -1,6 +1,6 @@
 {
   "name": "com.branchystudio.importer",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "displayName": "Branchy Studio Importer",
   "description": "Import Branchy Studio Engine JSON v1 scripts as ScriptableObjects, play them with a lightweight runner, and sync straight from the Branchy Export API.",
   "unity": "2021.3",
@@ -9,7 +9,7 @@
   "licensesUrl": "https://github.com/etoile1224/branchy-unity/blob/main/LICENSE.md",
   "license": "MIT",
   "keywords": ["branchy", "dialogue", "narrative", "branching", "importer"],
-  "author": { "name": "Branchy Studio", "email": "partnership@slmnova.com", "url": "https://branchystudio.com" },
+  "author": { "name": "Branchy Studio", "email": "partnership@branchystudio.com", "url": "https://branchystudio.com" },
   "dependencies": {
     "com.unity.nuget.newtonsoft-json": "3.2.1"
   },
